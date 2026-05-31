@@ -1,0 +1,63 @@
+{
+  "entities": {
+    "user": {
+      "title": "User Profile",
+      "description": "Information about a registered director / operator.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The unique user authenticated id." },
+        "email": { "type": "string", "format": "email", "description": "The verified email address." },
+        "username": { "type": "string", "description": "The custom display name of the operator." },
+        "role": { "type": "string", "enum": ["operator", "auteur", "admin"], "description": "Role tier." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "The registration timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "The last interaction timestamp." }
+      },
+      "required": ["uid", "email", "username", "role", "createdAt"]
+    },
+    "storyboard": {
+      "title": "User Storyboard",
+      "description": "Storyboard configurations and planimetric shot timelines.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier of this storyboard plan." },
+        "userId": { "type": "string", "description": "The owner of this storyboard." },
+        "format": { "type": "string", "description": "Selected documentary or cinematic format." },
+        "location": { "type": "string", "description": "Target filming location." },
+        "emotionalCore": { "type": "string", "description": "The central tension of the scene." },
+        "chaosType": { "type": "string", "description": "The type of disorder to structure." },
+        "shotsCount": { "type": "number", "description": "Number of panels." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Timestamp of the last edit." }
+      },
+      "required": ["id", "userId", "format", "location"]
+    },
+    "notification": {
+      "title": "System Notification",
+      "description": "Dispatches, system updates, and personalized recommendations.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier of the notification dispatch." },
+        "userId": { "type": "string", "description": "Recipient of the dispatch." },
+        "title": { "type": "string", "description": "Title of the statement." },
+        "description": { "type": "string", "description": "The detailed advisory content." },
+        "category": { "type": "string", "enum": ["feature_update", "update", "recommendation"], "description": "The level of bureaucratic importance." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "When the dispatch was registered." },
+        "isRead": { "type": "boolean", "description": "Whether the operator has checked it." }
+      },
+      "required": ["id", "userId", "title", "description", "category", "timestamp", "isRead"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "user",
+      "description": "User account documents."
+    },
+    "/users/{userId}/storyboards/{storyboardId}": {
+      "schema": "storyboard",
+      "description": "Individual storyboard lists owned by the user."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": "notification",
+      "description": "Operator notifications and personalized recommendations."
+    }
+  }
+}

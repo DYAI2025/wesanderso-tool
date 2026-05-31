@@ -1,0 +1,6 @@
+{
+  "name": "Andersonian Practical Film Advisor",
+  "description": "An interactive, non-imitating digital film workstation advising on plans, storyboards, matched camera-setup cards, and dry-procedural narratives.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

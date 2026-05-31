@@ -1,0 +1,95 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity validator: user
+    function isValidUser(data) {
+      return data.uid is string && data.uid.size() <= 128
+          && data.email is string && data.email.size() <= 256
+          && data.username is string && data.username.size() <= 128
+          && data.role is string && (data.role == 'operator' || data.role == 'auteur' || data.role == 'admin')
+          && data.createdAt is timestamp;
+    }
+
+    // Entity validator: storyboard
+    function isValidStoryboard(data) {
+      return data.id is string && data.id.size() <= 128
+          && data.userId is string && data.userId.size() <= 128
+          && data.format is string && data.format.size() <= 128
+          && data.location is string && data.location.size() <= 256;
+    }
+
+    // Entity validator: notification
+    function isValidNotification(data) {
+      return data.id is string && data.id.size() <= 128
+          && data.userId is string && data.userId.size() <= 128
+          && data.title is string && data.title.size() <= 256
+          && data.description is string && data.description.size() <= 1024
+          && data.category is string && (data.category == 'feature_update' || data.category == 'update' || data.category == 'recommendation')
+          && data.timestamp is timestamp
+          && data.isRead is bool;
+    }
+
+    // MATCH BLOCK - USER PROFILE
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if isOwner(userId) && isValidUser(incoming())
+                       && incoming().createdAt == existing().createdAt
+                       && incoming().uid == existing().uid
+                       && (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['username', 'role', 'updatedAt'])
+                         && (incoming().role == 'operator' || incoming().role == 'auteur')
+                       );
+      allow delete: if false;
+    }
+
+    // MATCH BLOCK - STORYBOARDS
+    match /users/{userId}/storyboards/{storyboardId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(storyboardId) && isValidStoryboard(incoming());
+      allow update: if isOwner(userId) && isValidStoryboard(incoming())
+                       && incoming().userId == existing().userId
+                       && incoming().id == existing().id;
+      allow delete: if isOwner(userId);
+    }
+
+    // MATCH BLOCK - NOTIFICATIONS
+    match /users/{userId}/notifications/{notificationId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(notificationId) && isValidNotification(incoming()) && incoming().timestamp == request.time;
+      allow update: if isOwner(userId) && isValidNotification(incoming())
+                       && incoming().id == existing().id
+                       && incoming().userId == existing().userId
+                       && incoming().timestamp == existing().timestamp
+                       && incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+      allow delete: if isOwner(userId);
+    }
+  }
+}
